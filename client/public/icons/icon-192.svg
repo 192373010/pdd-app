@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192">
+  <defs>
+    <linearGradient id="ecoGrad192" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#166534" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background Shield -->
+  <rect width="512" height="512" rx="128" fill="url(#ecoGrad192)" />
+
+  <!-- Eco Leaf Icon -->
+  <g transform="translate(106, 106)">
+    <path
+      d="M260 40 C140 40 40 140 40 260 C40 280 46 295 56 300 C62 303 70 300 80 290 C120 250 170 200 240 140 C210 210 160 260 120 300 C110 310 107 318 110 324 C115 334 130 340 150 340 C270 340 370 240 370 120 C370 60 320 40 260 40 Z"
+      fill="#FFFFFF"
+      opacity="0.95"
+    />
+    <path
+      d="M80 300 C140 240 200 170 280 70"
+      stroke="#166534"
+      stroke-width="12"
+      stroke-linecap="round"
+      fill="none"
+      opacity="0.6"
+    />
+  </g>
+</svg>

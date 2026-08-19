@@ -1,0 +1,219 @@
+// EcoTrack Prisma Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String             @id @default(uuid())
+  name            String
+  email           String             @unique
+  passwordHash    String
+  country         String             @default("Global")
+  avatarUrl       String?
+  role            String             @default("USER") // USER, ADMIN
+  totalCo2Emitted Float              @default(0.0)
+  totalCo2Saved   Float              @default(0.0)
+  ecoPoints       Int                @default(0)
+  level           String             @default("Seed")
+  streakDays      Int                @default(1)
+  lastActiveDate  DateTime           @default(now())
+  lastLoginAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  activities        Activity[]
+  pointTransactions PointTransaction[]
+  userChallenges    UserChallenge[]
+  redemptions       RewardRedemption[]
+  userAchievements  UserAchievement[]
+  notifications     Notification[]
+  loginHistories    LoginHistory[]
+
+  @@index([email])
+}
+
+model LoginHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress String?
+  userAgent String?
+  status    String   @default("SUCCESS") // SUCCESS, FAILED
+  loginAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([loginAt])
+}
+
+model Activity {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category        String   // Transportation, Electricity, Food, Shopping, Waste
+  activityType    String   // car, bus, train, metro, flight, bicycle, walking, beef, vegan, etc.
+  quantity        Float
+  unit            String   // km, kWh, meals, items, kg
+  vehicleType     String?  // Petrol Sedan, Diesel SUV, Electric, etc.
+  fuelType        String?  // Petrol, Diesel, Hybrid, Electric
+  cookingMethod   String?  // Induction Stove, Gas Stove, Electric Stove, Oven, Microwave, Air Fryer, Raw
+  co2Emitted      Float    @default(0.0) // in kg CO2e
+  co2Saved        Float    @default(0.0) // in kg CO2e saved vs standard baseline
+  ecoPointsEarned Int      @default(0)
+  notes           String?
+  activityDate    DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([category])
+  @@index([activityDate])
+}
+
+model EmissionFactor {
+  id             String   @id @default(uuid())
+  category       String   // Transportation, Electricity, Food, Shopping, Waste
+  activity       String   // car_petrol, car_diesel, car_ev, bus, train, flight_domestic, beef, etc.
+  unit           String   // kg CO2e per km, kWh, meal, kg, item
+  factor         Float    // Emission factor value
+  region         String   @default("Global")
+  source         String   // EPA, IPCC, DEFRA, OurWorldInData
+  year           Int      @default(2024)
+  active         Boolean  @default(true)
+  isSavingFactor Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([category, activity])
+}
+
+model PointTransaction {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount       Int      // Positive for earned, negative for spent
+  type         String   // ACTIVITY, CHALLENGE, REWARD_REDEMPTION, BONUS, STREAK
+  description  String
+  balanceAfter Int
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Challenge {
+  id             String          @id @default(uuid())
+  title          String
+  description    String
+  category       String          // Transportation, Waste, Energy, Food, Habit
+  targetQuantity Float
+  unit           String          // km, kg, meals, days, times
+  rewardPoints   Int
+  difficulty     String          @default("MEDIUM") // EASY, MEDIUM, HARD
+  startDate      DateTime        @default(now())
+  endDate        DateTime
+  active         Boolean         @default(true)
+  icon           String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  userChallenges UserChallenge[]
+}
+
+model UserChallenge {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challengeId     String
+  challenge       Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  currentProgress Float     @default(0.0)
+  completed       Boolean   @default(false)
+  completedAt     DateTime?
+  claimedReward   Boolean   @default(false)
+  joinedAt        DateTime  @default(now())
+
+  @@unique([userId, challengeId])
+  @@index([userId])
+  @@index([challengeId])
+}
+
+model Reward {
+  id                   String             @id @default(uuid())
+  title                String
+  description          String
+  category             String             // Voucher, Product, Donation, Experience
+  pointsRequired       Int
+  imageUrl             String
+  stock                Int                @default(100)
+  partnerName          String?
+  active               Boolean            @default(true)
+  discountCodeTemplate String             @default("ECO-XXXX")
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  redemptions          RewardRedemption[]
+}
+
+model RewardRedemption {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rewardId       String
+  reward         Reward    @relation(fields: [rewardId], references: [id], onDelete: Cascade)
+  pointsSpent    Int
+  redemptionCode String    @unique
+  status         String    @default("ACTIVE") // ACTIVE, USED, EXPIRED
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+
+  @@index([userId])
+  @@index([rewardId])
+}
+
+model Achievement {
+  id                String            @id @default(uuid())
+  code              String            @unique // FIRST_ACTIVITY, GREEN_TRAVELER, etc.
+  title             String
+  description       String
+  category          String            // Activity, Savings, Points, Streak
+  icon              String
+  pointsThreshold   Int               @default(0)
+  co2Threshold      Float             @default(0.0)
+  activityThreshold Int               @default(0)
+  streakThreshold   Int               @default(0)
+  createdAt         DateTime          @default(now())
+
+  userAchievements  UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+  @@index([achievementId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("INFO") // POINTS, CHALLENGE, ACHIEVEMENT, TIP, SYSTEM
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}

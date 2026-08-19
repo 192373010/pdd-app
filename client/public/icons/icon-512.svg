@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="ecoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#166534" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#000" flood-opacity="0.15" />
+    </filter>
+  </defs>
+
+  <!-- Background Rounded Shield -->
+  <rect width="512" height="512" rx="128" fill="url(#ecoGrad)" />
+
+  <!-- Inner Subtle Ring -->
+  <rect x="24" y="24" width="464" height="464" rx="104" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="4" />
+
+  <!-- Eco Leaf Icon -->
+  <g transform="translate(106, 106)" filter="url(#shadow)">
+    <!-- Leaf Body -->
+    <path
+      d="M260 40 C140 40 40 140 40 260 C40 280 46 295 56 300 C62 303 70 300 80 290 C120 250 170 200 240 140 C210 210 160 260 120 300 C110 310 107 318 110 324 C115 334 130 340 150 340 C270 340 370 240 370 120 C370 60 320 40 260 40 Z"
+      fill="#FFFFFF"
+      opacity="0.95"
+    />
+    <!-- Center Vein -->
+    <path
+      d="M80 300 C140 240 200 170 280 70"
+      stroke="#166534"
+      stroke-width="12"
+      stroke-linecap="round"
+      fill="none"
+      opacity="0.6"
+    />
+  </g>
+</svg>
