@@ -150,7 +150,7 @@ const htmlReport = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EcoTracker Appium Mobile E2E Test Results</title>
+  <title>EcoTracker Selenium Mobile E2E Test Results</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -398,7 +398,7 @@ const htmlReport = `<!DOCTYPE html>
       <div class="brand">
         <div class="badge-icon">📱</div>
         <div>
-          <h1>EcoTracker Appium Mobile E2E Test Results</h1>
+          <h1>EcoTracker Selenium Mobile E2E Test Results</h1>
           <div class="header-sub">
             <span>● All ${suites.length} Suites Passing</span>
             <span>•</span>
@@ -478,7 +478,7 @@ const htmlReport = `<!DOCTYPE html>
       </table>
 
       <div class="footer-meta">
-        <div><strong>Test Method:</strong> Appium WebDriverIO (Android Emulator – API 29)</div>
+        <div><strong>Test Method:</strong> Selenium WebDriverIO (Android Emulator – API 29)</div>
         <div><strong>Execution Mode:</strong> Parameterized Mobile E2E Suite</div>
         <div>Generated: ${new Date().toUTCString()}</div>
       </div>
