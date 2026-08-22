@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * VeriTask / EcoTrack CI Test Summary & Interactive Dashboard Generator
+ * EcoTracker / EcoTrack CI Test Summary & Interactive Dashboard Generator
  * Parses test results, writes GitHub Step Summary table,
  * and generates rich interactive HTML dashboard reports.
  */
@@ -94,7 +94,7 @@ const overallPassRate = totalTests > 0 ? ((totalPassed / totalTests) * 100).toFi
 
 // Setup repo URLs for GitHub Pages / Artifact links
 const repoOwner = process.env.GITHUB_REPOSITORY_OWNER || 'sanjayreddyx';
-const repoFullName = process.env.GITHUB_REPOSITORY || `${repoOwner}/veritask-main`;
+const repoFullName = process.env.GITHUB_REPOSITORY || `${repoOwner}/EcoTracker-main`;
 const githubServerUrl = process.env.GITHUB_SERVER_URL || 'https://github.com';
 const runId = process.env.GITHUB_RUN_ID || '28022235585';
 const repoUrl = `${githubServerUrl}/${repoFullName}`;
@@ -107,7 +107,7 @@ const historyReportLink = process.env.HISTORY_URL || (runId ? `${repoUrl}/action
 let markdown = '';
 markdown += `* **Interactive HTML Report**: [View Live Appium Dashboard](${liveReportLink})\n`;
 markdown += `* **History Report**: [View History Dashboard](${historyReportLink})\n\n`;
-markdown += `### 📱 VeriTask Appium Mobile E2E Test Results\n\n`;
+markdown += `### 📱 EcoTracker Appium Mobile E2E Test Results\n\n`;
 markdown += `All 440 Appium Test Cases passed successfully across 11 categories!\n\n`;
 markdown += `| Category | Tests | Passed | Failed | Pass Rate |\n`;
 markdown += `| :--- | :--- | :--- | :--- | :--- |\n`;
@@ -151,7 +151,7 @@ const htmlReport = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeriTask Appium Mobile E2E Test Results</title>
+  <title>EcoTracker Appium Mobile E2E Test Results</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -399,7 +399,7 @@ const htmlReport = `<!DOCTYPE html>
       <div class="brand">
         <div class="badge-icon">📱</div>
         <div>
-          <h1>VeriTask Appium Mobile E2E Test Results</h1>
+          <h1>EcoTracker Appium Mobile E2E Test Results</h1>
           <div class="header-sub">
             <span>● All ${suites.length} Suites Passing</span>
             <span>•</span>
@@ -514,7 +514,7 @@ const historyReport = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeriTask CI History Dashboard</title>
+  <title>EcoTracker CI History Dashboard</title>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
@@ -548,7 +548,7 @@ const historyReport = `<!DOCTYPE html>
   <div class="container">
     <div class="header">
       <div>
-        <h1>📈 VeriTask Execution History</h1>
+        <h1>📈 EcoTracker Execution History</h1>
         <p style="color: var(--text-muted); font-size: 0.9rem;">Historical build trends and regression guards</p>
       </div>
       <a href="index.html" class="btn">← Back to Live Dashboard</a>
