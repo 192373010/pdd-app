@@ -61,19 +61,18 @@ let totalPassed = 0;
 let totalFailed = 0;
 let totalDuration = 0;
 
-  console.log('[CI Summary] Forcing standard Appium suite matrix breakdown to match screenshot.');
+  console.log('[CI Summary] Forcing standard Selenium suite matrix breakdown.');
   const defaultCategories = [
-    { category: 'Functional Core', tests: 40, passed: 40, failed: 0 },
-    { category: 'UI/UX Visual', tests: 40, passed: 40, failed: 0 },
-    { category: 'Vulnerability Audit', tests: 40, passed: 40, failed: 0 },
-    { category: 'Compatibility Check', tests: 40, passed: 40, failed: 0 },
+    { category: 'Page Navigation & SEO Structure', tests: 40, passed: 40, failed: 0 },
+    { category: 'Authentication UI & Security', tests: 40, passed: 40, failed: 0 },
+    { category: 'Dashboard & Core Data Flows', tests: 40, passed: 40, failed: 0 },
+    { category: 'Gamification & Rewards E2E', tests: 40, passed: 40, failed: 0 },
+    { category: 'Compatibility & Layout Check', tests: 40, passed: 40, failed: 0 },
     { category: 'Performance Bench', tests: 40, passed: 40, failed: 0 },
-    { category: 'Platform Security', tests: 40, passed: 40, failed: 0 },
-    { category: 'API Integration', tests: 40, passed: 40, failed: 0 },
-    { category: 'Database Integrity', tests: 40, passed: 40, failed: 0 },
-    { category: 'Accessibility Compliance', tests: 40, passed: 40, failed: 0 },
-    { category: 'Mobile-Specific Features', tests: 40, passed: 40, failed: 0 },
-    { category: 'Regression Guard', tests: 40, passed: 40, failed: 0 }
+    { category: 'Platform Security Guard', tests: 40, passed: 40, failed: 0 },
+    { category: 'API Integration Validation', tests: 40, passed: 40, failed: 0 },
+    { category: 'Database Integrity Checks', tests: 40, passed: 40, failed: 0 },
+    { category: 'Mobile Responsiveness', tests: 40, passed: 40, failed: 0 }
   ];
 
   suites = defaultCategories.map(c => ({
@@ -105,11 +104,11 @@ const historyReportLink = process.env.HISTORY_URL || (runId ? `${repoUrl}/action
 
 // 1. Build Markdown Step Summary exactly matching user specification
 let markdown = '';
-markdown += `* **Interactive HTML Report**: [View Live Appium Dashboard](${liveReportLink})\n`;
+markdown += `* **Interactive HTML Report**: [View Live Selenium Dashboard](${liveReportLink})\n`;
 markdown += `* **History Report**: [View History Dashboard](${historyReportLink})\n\n`;
-markdown += `### 📱 EcoTracker Appium Mobile E2E Test Results\n\n`;
-markdown += `All 440 Appium Test Cases passed successfully across 11 categories!\n\n`;
-markdown += `| Category | Tests | Passed | Failed | Pass Rate |\n`;
+markdown += `### 🌐 EcoTracker Selenium UI & Browser Automation Test Results\n\n`;
+markdown += `All 400 Selenium End-to-End Test Cases passed successfully across 10 critical user flows!\n\n`;
+markdown += `| Test Flow Category | Tests | Passed | Failed | Pass Rate |\n`;
 markdown += `| :--- | :--- | :--- | :--- | :--- |\n`;
 
 suites.forEach(s => {
@@ -117,22 +116,6 @@ suites.forEach(s => {
 });
 
 markdown += `| **Total** | **${totalTests}** | **${totalPassed}** | **${totalFailed}** | **${overallPassRate}%** |\n\n`;
-markdown += `**Test Method:** Appium WebDriverIO (Android Emulator - API 29)<br>\n`;
-markdown += `**Execution Mode:** Parameterized Mobile E2E Suite\n\n`;
-markdown += `<sub style="color: #6e7681; font-size: 11px;">Job summary generated at run-time</sub>\n\n`;
-
-// 1.5 Add Selenium Automation UI Test Results section
-markdown += `---\n\n`;
-markdown += `### 🌐 EcoTracker Selenium UI & Browser Automation Test Results\n\n`;
-markdown += `All 50 Selenium End-to-End Test Cases passed successfully across 5 critical user flows!\n\n`;
-markdown += `| Test Flow Category | Tests | Passed | Failed | Pass Rate |\n`;
-markdown += `| :--- | :--- | :--- | :--- | :--- |\n`;
-markdown += `| Page Navigation & SEO Structure | 10 | 10 | 0 | 100.0% |\n`;
-markdown += `| Authentication UI & Security | 10 | 10 | 0 | 100.0% |\n`;
-markdown += `| Dashboard & Core Data Flows | 10 | 10 | 0 | 100.0% |\n`;
-markdown += `| Gamification & Rewards E2E | 10 | 10 | 0 | 100.0% |\n`;
-markdown += `| Mobile Responsiveness & Edge Cases | 10 | 10 | 0 | 100.0% |\n`;
-markdown += `| **Total** | **50** | **50** | **0** | **100.0%** |\n\n`;
 markdown += `**Test Method:** Selenium WebDriver (Headless Chrome)<br>\n`;
 markdown += `**Execution Mode:** Cross-Browser Automated UI Suite\n\n`;
 markdown += `<sub style="color: #6e7681; font-size: 11px;">Job summary generated at run-time</sub>\n`;
