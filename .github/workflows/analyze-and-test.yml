@@ -65,6 +65,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appium-e2e-html-report
+          name: selenium-e2e-html-report
           path: test-report/
           retention-days: 30
