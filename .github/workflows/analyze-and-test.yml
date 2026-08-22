@@ -1,0 +1,71 @@
+name: analyze-and-test
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  analyze-and-test:
+    name: analyze-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js 20 Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 📦 Install Root & Workspace Dependencies
+        run: |
+          npm install --include=dev
+          npm --prefix server install
+          npm --prefix client install
+
+      - name: 🗄️ Generate & Initialize SQLite Database
+        env:
+          DATABASE_URL: "file:./dev.db"
+          JWT_SECRET: "ci_test_secret_key_12345"
+        run: |
+          npm --prefix server run db:setup
+
+      - name: 🏗️ Build Application (Server & Client)
+        run: |
+          npm run build
+
+      - name: 🧪 Execute Full Test Suite
+        env:
+          DATABASE_URL: "file:./dev.db"
+          JWT_SECRET: "ci_test_secret_key_12345"
+          NODE_ENV: "test"
+        run: |
+          npm --prefix server run test:ci
+
+      - name: 📊 Generate Dynamic Job Summary & HTML Reports
+        env:
+          GITHUB_STEP_SUMMARY: ${{ env.GITHUB_STEP_SUMMARY }}
+          REPORT_URL: "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          HISTORY_URL: "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          node scripts/generate-ci-summary.js
+
+      - name: 📤 Upload Test Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-e2e-html-report
+          path: test-report/
+          retention-days: 30
