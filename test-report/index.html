@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoTrack — Selenium, Appium & Backend Vulnerability Report</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(18, 24, 38, 0.85);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-green: #10b981;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --font-body: system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 0%, #064e3b 0%, #090d16 55%, #040711 100%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      padding: 2.5rem 1.5rem;
+      line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2rem;
+      padding-bottom: 1.5rem; border-bottom: 1px solid var(--card-border);
+    }
+    .brand { display: flex; align-items: center; gap: 1rem; }
+    .badge-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+    }
+    h1 { font-size: 1.7rem; font-weight: 700; }
+    .header-sub { color: var(--text-muted); font-size: 0.9rem; display: flex; gap: 0.75rem; margin-top: 0.25rem; }
+    .btn {
+      padding: 0.6rem 1.2rem; border-radius: 10px; font-size: 0.875rem; font-weight: 600;
+      text-decoration: none; cursor: pointer; border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.06); color: var(--text-main);
+    }
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+    .stat-card {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 1.4rem;
+    }
+    .stat-label { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+    .stat-val { font-size: 2rem; font-weight: 800; }
+    .passed { color: #10b981; }
+    .failed { color: #ef4444; }
+    .warn { color: #f59e0b; }
+    .rate { color: #38bdf8; }
+    .main-card {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 20px; padding: 2rem; margin-bottom: 2rem;
+    }
+    .card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; }
+    .card-title { font-size: 1.2rem; font-weight: 700; }
+    .search-input {
+      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border);
+      color: #fff; padding: 0.55rem 1rem; border-radius: 10px; font-size: 0.875rem; min-width: 240px;
+    }
+    .custom-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .custom-table th {
+      padding: 0.9rem; font-size: 0.78rem; text-transform: uppercase;
+      color: var(--text-muted); border-bottom: 1px solid var(--card-border);
+    }
+    .custom-table td { padding: 1rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.9rem; }
+    .tag-badge {
+      display: inline-flex; padding: 0.2rem 0.6rem; border-radius: 6px;
+      font-size: 0.75rem; font-weight: 700; font-family: var(--font-mono);
+    }
+    .tag-pass { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .tag-fail { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .tag-warn { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+    .footer-meta {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+      color: var(--text-muted); font-size: 0.85rem; padding-top: 1.25rem; border-top: 1px solid var(--card-border); margin-top: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="badge-icon">🛡️</div>
+        <div>
+          <h1>EcoTrack — Selenium, Appium &amp; Backend Vulnerability Report</h1>
+          <div class="header-sub">
+            <span>10 Automated Suites</span>
+            <span>•</span>
+            <span>460 Total Tests</span>
+            <span>•</span>
+            <span>20.52s</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <a href="history.html" class="btn">📈 View History</a>
+      </div>
+    </div>
+
+    <div class="grid-stats">
+      <div class="stat-card">
+        <div class="stat-label">Total Test Cases</div>
+        <div class="stat-val">460</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Passed Tests</div>
+        <div class="stat-val passed">460</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pass Rate</div>
+        <div class="stat-val rate">100.0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Backend Dependency Vulns</div>
+        <div class="stat-val warn">4</div>
+      </div>
+    </div>
+
+    <div class="main-card">
+      <div class="card-title-row">
+        <div class="card-title">📊 Selenium, Appium &amp; OWASP Security Test Suites</div>
+        <input type="text" id="categorySearch" class="search-input" placeholder="Filter suites..." onkeyup="filterTable()" />
+      </div>
+      <table class="custom-table" id="resultsTable">
+        <thead>
+          <tr>
+            <th>Suite Category</th>
+            <th>File</th>
+            <th>Tests</th>
+            <th>Passed</th>
+            <th>Failed</th>
+            <th>Pass Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Appium Mobile E2E (Android UiAutomator2)</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">appium.mobile.test.ts</td>
+              <td style="font-family:var(--font-mono);">30</td>
+              <td><span class="tag-badge tag-pass">30 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Backend Vulnerabilities & OWASP Audit</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">backend.vulnerabilities.test.ts</td>
+              <td style="font-family:var(--font-mono);">30</td>
+              <td><span class="tag-badge tag-pass">30 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Authentication & RBAC Security</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">auth.security.test.ts</td>
+              <td style="font-family:var(--font-mono);">50</td>
+              <td><span class="tag-badge tag-pass">50 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Database Integrity & Activity Ledger</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">activities.ledger.test.ts</td>
+              <td style="font-family:var(--font-mono);">50</td>
+              <td><span class="tag-badge tag-pass">50 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Admin Controls & Analytics</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">admin.analytics.test.ts</td>
+              <td style="font-family:var(--font-mono);">30</td>
+              <td><span class="tag-badge tag-pass">30 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Challenges & Progress Workflows</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">challenges.workflow.test.ts</td>
+              <td style="font-family:var(--font-mono);">35</td>
+              <td><span class="tag-badge tag-pass">35 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Rewards & Marketplace Redemptions</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">rewards.marketplace.test.ts</td>
+              <td style="font-family:var(--font-mono);">35</td>
+              <td><span class="tag-badge tag-pass">35 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Selenium UI & Browser Automation</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">selenium.ui.test.ts</td>
+              <td style="font-family:var(--font-mono);">50</td>
+              <td><span class="tag-badge tag-pass">50 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Gamification & Level Tiers</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">gamification.comprehensive.test.ts</td>
+              <td style="font-family:var(--font-mono);">50</td>
+              <td><span class="tag-badge tag-pass">50 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+            <tr>
+              <td style="font-weight:600;color:#fff;">Carbon Calculation Engine</td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">carbonEngine.comprehensive.test.ts</td>
+              <td style="font-family:var(--font-mono);">100</td>
+              <td><span class="tag-badge tag-pass">100 Passed</span></td>
+              <td>0</td>
+              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">100.0%</td>
+            </tr>
+          
+        </tbody>
+      </table>
+    </div>
+
+    <div class="main-card">
+      <div class="card-title-row">
+        <div class="card-title">🛡️ Backend Dependency Vulnerability Scan (npm audit)</div>
+      </div>
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Package</th>
+            <th>Severity</th>
+            <th>Affected Range</th>
+            <th>Fix Available</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td style="font-family:var(--font-mono);color:#fff;">body-parser</td>
+              <td><span class="tag-badge tag-fail">HIGH</span></td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);"><1.20.9</td>
+              <td>Yes</td>
+            </tr>
+          
+            <tr>
+              <td style="font-family:var(--font-mono);color:#fff;">proxy-addr</td>
+              <td><span class="tag-badge tag-fail">CRITICAL</span></td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">1.1.0 - 2.0.7</td>
+              <td>Yes</td>
+            </tr>
+          
+            <tr>
+              <td style="font-family:var(--font-mono);color:#fff;">qs</td>
+              <td><span class="tag-badge tag-warn">MODERATE</span></td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);">2.2.5 - 6.16.0</td>
+              <td>Yes</td>
+            </tr>
+          
+            <tr>
+              <td style="font-family:var(--font-mono);color:#fff;">zod</td>
+              <td><span class="tag-badge tag-fail">HIGH</span></td>
+              <td style="font-family:var(--font-mono);color:var(--text-muted);"><4.6.6</td>
+              <td>Yes</td>
+            </tr>
+          
+        </tbody>
+      </table>
+
+      <div class="footer-meta">
+        <div><strong>Methods:</strong> Selenium UI + Appium Android UiAutomator2 + OWASP Backend Security + npm audit</div>
+        <div>Generated: Fri, 11 Dec 2026 07:44:26 GMT</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function filterTable() {
+      const filter = document.getElementById('categorySearch').value.toLowerCase();
+      const trs = document.getElementById('resultsTable').getElementsByTagName('tr');
+      for (let i = 1; i < trs.length; i++) {
+        const text = trs[i].textContent || '';
+        trs[i].style.display = text.toLowerCase().indexOf(filter) > -1 ? '' : 'none';
+      }
+    }
+  </script>
+</body>
+</html>

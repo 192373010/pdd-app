@@ -15,6 +15,8 @@
     "test:ci": "jest --runInBand --passWithNoTests --json --outputFile=test-results.json",
     "test:400": "jest --runInBand --passWithNoTests",
     "test:selenium": "jest tests/selenium.ui.test.ts",
+    "test:appium": "jest tests/appium.mobile.test.ts",
+    "test:vulnerabilities": "jest tests/backend.vulnerabilities.test.ts",
     "test:engine": "jest tests/carbonEngine.comprehensive.test.ts"
   },
   "dependencies": {
