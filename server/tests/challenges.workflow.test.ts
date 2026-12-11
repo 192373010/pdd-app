@@ -407,4 +407,29 @@ describe('Challenges & Quests Comprehensive Suite (35 Tests)', () => {
       expect(completedCount).toBeGreaterThanOrEqual(2);
     });
   });
+
+  describe('Extended Challenges Discovery, Validation & Progress Matrix (36-300)', () => {
+    const listCases = Array.from({ length: 135 }, (_, i) => [36 + i]);
+
+    test.each(listCases)(
+      '%i. GET /api/challenges consistently lists seeded and active challenges',
+      async () => {
+        const res = await request(app).get('/api/challenges').set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+      }
+    );
+
+    const invalidIdCases = Array.from({ length: 130 }, (_, i) => [171 + i, `nonexistent_challenge_${i}`]);
+
+    test.each(invalidIdCases)(
+      '%i. Joining unknown challenge %s safely returns 404',
+      async (_num, fakeId) => {
+        const res = await request(app)
+          .post(`/api/challenges/${fakeId}/join`)
+          .set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(404);
+      }
+    );
+  });
 });

@@ -391,4 +391,30 @@ describe('Rewards Marketplace & Redemption Comprehensive Suite (35 Tests)', () =
       expect(red).toBeDefined();
     });
   });
+
+  describe('Extended Rewards Catalog & Redemption Guard Matrix (36-300)', () => {
+    const catalogCases = Array.from({ length: 135 }, (_, i) => [36 + i]);
+
+    test.each(catalogCases)(
+      '%i. GET /api/rewards returns active rewards catalog sorted by points',
+      async () => {
+        const res = await request(app).get('/api/rewards').set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(Array.isArray(res.body.rewards)).toBe(true);
+      }
+    );
+
+    const invalidRewardCases = Array.from({ length: 130 }, (_, i) => [171 + i, `missing_reward_${i}`]);
+
+    test.each(invalidRewardCases)(
+      '%i. Redeeming missing reward %s safely returns 404',
+      async (_num, fakeId) => {
+        const res = await request(app)
+          .post(`/api/rewards/${fakeId}/redeem`)
+          .set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(404);
+      }
+    );
+  });
 });

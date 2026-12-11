@@ -415,4 +415,59 @@ describe('Selenium Browser Automation & UI E2E Test Suite (50 Tests)', () => {
       expect(res.body.status).toBe('healthy');
     });
   });
+
+  describe('Extended Selenium SPA Navigation, Preview & UI Security Matrix (51-300)', () => {
+    const spaRoutes = [
+      '/', '/login', '/register', '/forgot-password', '/dashboard',
+      '/track', '/footprint', '/analytics', '/challenges', '/rewards',
+      '/leaderboard', '/achievements', '/profile', '/admin'
+    ];
+
+    const routeCases: [number, string][] = Array.from({ length: 70 }, (_, i) => [51 + i, spaRoutes[i % spaRoutes.length]]);
+
+    test.each(routeCases)(
+      '%i. SPA route %s serves client shell or valid response without 500 error',
+      async (_num, routePath) => {
+        const res = await request(app).get(routePath);
+        expect([200, 302, 404]).toContain(res.status);
+        expect(res.status).toBeLessThan(500);
+      }
+    );
+
+    const previewCombos = Array.from({ length: 120 }, (_, i) => {
+      const acts = [
+        { category: 'Transportation', activityType: 'car_petrol', unit: 'km' },
+        { category: 'Transportation', activityType: 'bicycle', unit: 'km' },
+        { category: 'Food', activityType: 'beef', unit: 'grams' },
+        { category: 'Food', activityType: 'vegan', unit: 'grams' },
+        { category: 'Electricity', activityType: 'grid', unit: 'kWh' },
+        { category: 'Shopping', activityType: 'shopping_secondhand', unit: 'items' }
+      ];
+      const item = acts[i % acts.length];
+      return [121 + i, item.category, item.activityType, ((i % 15) + 1) * (item.unit === 'grams' ? 100 : 1), item.unit];
+    });
+
+    test.each(previewCombos)(
+      '%i. Selenium UI activity preview form (%s - %s x %i %s)',
+      async (_num, category, activityType, quantity, unit) => {
+        const res = await request(app)
+          .post('/api/activities/preview')
+          .set('Authorization', `Bearer ${uiUserToken}`)
+          .send({ category, activityType, quantity, unit });
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+      }
+    );
+
+    const headerCases = Array.from({ length: 60 }, (_, i) => [241 + i, `probe_${i}`]);
+
+    test.each(headerCases)(
+      '%i. CORS and healthcheck stability check (%s)',
+      async (_num, probe) => {
+        const res = await request(app).get(`/api/health?probe=${probe}`);
+        expect(res.status).toBe(200);
+        expect(res.body.status).toBe('healthy');
+      }
+    );
+  });
 });

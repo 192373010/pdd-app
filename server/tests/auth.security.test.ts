@@ -476,4 +476,39 @@ describe('Authentication & Security Comprehensive Suite (50 Tests)', () => {
       expect([400, 401]).toContain(res.status);
     });
   });
+
+  describe('Extended Token, RBAC & Auth Endpoint Matrix (51-300)', () => {
+    const protectedEndpoints = [
+      '/api/auth/me',
+      '/api/auth/login-history',
+      '/api/dashboard',
+      '/api/activities',
+      '/api/analytics/overview',
+      '/api/challenges',
+      '/api/rewards',
+      '/api/achievements',
+      '/api/leaderboard',
+      '/api/notifications'
+    ];
+
+    const unauthCases: [number, string][] = Array.from({ length: 120 }, (_, i) => [51 + i, protectedEndpoints[i % protectedEndpoints.length]]);
+
+    test.each(unauthCases)(
+      '%i. Unauthenticated/invalid JWT access to %s returns 401',
+      async (_num, endpoint) => {
+        const res = await request(app).get(endpoint).set('Authorization', 'Bearer bad.jwt.token');
+        expect(res.status).toBe(401);
+      }
+    );
+
+    const validAuthCases: [number, string][] = Array.from({ length: 130 }, (_, i) => [171 + i, protectedEndpoints[i % protectedEndpoints.length]]);
+
+    test.each(validAuthCases)(
+      '%i. Authenticated user access to %s succeeds (200)',
+      async (_num, endpoint) => {
+        const res = await request(app).get(endpoint).set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(200);
+      }
+    );
+  });
 });

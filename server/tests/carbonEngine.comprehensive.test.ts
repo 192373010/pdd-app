@@ -1073,4 +1073,43 @@ describe('Carbon Calculation Engine Comprehensive Suite (100 Tests)', () => {
       expect(typeof res.year).toBe('number');
     });
   });
+
+  describe('Parameterized Emission & Savings Matrix (101-300)', () => {
+    const matrix: [number, 'Transportation' | 'Electricity' | 'Food' | 'Shopping' | 'Waste', string, number, string, string | undefined][] = Array.from({ length: 200 }, (_, i) => {
+      const items: { category: 'Transportation' | 'Electricity' | 'Food' | 'Shopping' | 'Waste'; activityType: string; unit: string; cookingMethod?: string }[] = [
+        { category: 'Transportation', activityType: 'car_petrol', unit: 'km' },
+        { category: 'Transportation', activityType: 'car_electric', unit: 'km' },
+        { category: 'Transportation', activityType: 'walking', unit: 'km' },
+        { category: 'Transportation', activityType: 'bicycle', unit: 'km' },
+        { category: 'Transportation', activityType: 'metro', unit: 'km' },
+        { category: 'Food', activityType: 'beef', unit: 'grams' },
+        { category: 'Food', activityType: 'vegan', unit: 'grams' },
+        { category: 'Food', activityType: 'chicken_curry', unit: 'grams', cookingMethod: 'Induction' },
+        { category: 'Electricity', activityType: 'grid', unit: 'kWh' },
+        { category: 'Electricity', activityType: 'solar', unit: 'kWh' },
+        { category: 'Waste', activityType: 'recycling', unit: 'kg' },
+        { category: 'Shopping', activityType: 'shopping_secondhand', unit: 'items' }
+      ];
+      const item = items[i % items.length];
+      const qty = ((i % 25) + 1) * (item.unit === 'grams' ? 50 : 1);
+      return [101 + i, item.category, item.activityType, qty, item.unit, item.cookingMethod];
+    });
+
+    test.each(matrix)(
+      '%i. CarbonEngine.calculate handles %s / %s (%i %s)',
+      async (_num, category, activityType, quantity, unit, cookingMethod) => {
+        const res = await CarbonEngine.calculate({
+          category,
+          activityType,
+          quantity,
+          unit,
+          cookingMethod
+        });
+        expect(res.co2Emitted).toBeGreaterThanOrEqual(0);
+        expect(res.co2Saved).toBeGreaterThanOrEqual(0);
+        expect(res.ecoPointsEarned).toBeGreaterThanOrEqual(0);
+        expect(typeof res.formula).toBe('string');
+      }
+    );
+  });
 });

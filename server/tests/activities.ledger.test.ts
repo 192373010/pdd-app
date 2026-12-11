@@ -650,4 +650,48 @@ describe('Activity Logging & Ledger Comprehensive Suite (50 Tests)', () => {
       await prisma.user.delete({ where: { id: otherUser.id } });
     });
   });
+
+  describe('Extended Activity Preview & Filter Pagination Matrix (51-300)', () => {
+    const previewCases = Array.from({ length: 150 }, (_, i) => {
+      const presets = [
+        { category: 'Transportation', activityType: 'walking', unit: 'km' },
+        { category: 'Transportation', activityType: 'bicycle', unit: 'km' },
+        { category: 'Transportation', activityType: 'car_petrol', unit: 'km' },
+        { category: 'Food', activityType: 'vegan', unit: 'grams' },
+        { category: 'Electricity', activityType: 'grid', unit: 'kWh' }
+      ];
+      const p = presets[i % presets.length];
+      return [51 + i, p.category, p.activityType, ((i % 30) + 1) * (p.unit === 'grams' ? 25 : 1), p.unit];
+    });
+
+    test.each(previewCases)(
+      '%i. POST /api/activities/preview accuracy (%s / %s x %i %s)',
+      async (_num, category, activityType, quantity, unit) => {
+        const res = await request(app)
+          .post('/api/activities/preview')
+          .set('Authorization', `Bearer ${userToken}`)
+          .send({ category, activityType, quantity, unit });
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.result.co2Emitted).toBeGreaterThanOrEqual(0);
+      }
+    );
+
+    const filterCases = Array.from({ length: 100 }, (_, i) => {
+      const cats = ['All', 'Transportation', 'Food', 'Electricity', 'Waste', 'Shopping'];
+      return [201 + i, cats[i % cats.length], (i % 5) + 1, ((i % 4) + 1) * 5];
+    });
+
+    test.each(filterCases)(
+      '%i. GET /api/activities filter category=%s page=%i limit=%i',
+      async (_num, cat, page, limit) => {
+        const res = await request(app)
+          .get(`/api/activities?category=${cat}&page=${page}&limit=${limit}`)
+          .set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(200);
+        expect(Array.isArray(res.body.activities)).toBe(true);
+        expect(res.body.pagination.limit).toBe(limit);
+      }
+    );
+  });
 });

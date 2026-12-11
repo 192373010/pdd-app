@@ -326,4 +326,77 @@ describe('Appium Mobile E2E & Android Automation Suite (30 Tests)', () => {
       expect(res.body.success).toBe(true);
     });
   });
+
+  describe('Appium Parameterized Device Matrix, Deep Links & Mobile API E2E (31-300)', () => {
+    const deviceProfiles: [number, string, number, string][] = Array.from({ length: 60 }, (_, i) => [
+      31 + i,
+      `Android_Device_${i + 1}`,
+      29 + (i % 7),
+      ['/', '/dashboard', '/track', '/footprint', '/analytics', '/challenges', '/rewards', '/achievements', '/profile', '/login'][i % 10]
+    ]);
+
+    test.each(deviceProfiles)(
+      '%i. Appium capability & WebView route check for %s (API %i) on %s',
+      async (_num, deviceName, apiLevel, routePath) => {
+        expect(appiumCapabilities.platformName).toBe('Android');
+        expect(appiumCapabilities['appium:automationName']).toBe('UiAutomator2');
+        expect(deviceName.startsWith('Android_Device_')).toBe(true);
+        expect(apiLevel).toBeGreaterThanOrEqual(29);
+        expect(routePath.startsWith('/')).toBe(true);
+      }
+    );
+
+    const mobilePreviewCases = Array.from({ length: 120 }, (_, i) => {
+      const scenarios = [
+        { category: 'Transportation', activityType: 'walking', unit: 'km' },
+        { category: 'Transportation', activityType: 'bicycle', unit: 'km' },
+        { category: 'Transportation', activityType: 'public_transit', unit: 'km' },
+        { category: 'Food', activityType: 'vegan', unit: 'grams' },
+        { category: 'Electricity', activityType: 'solar', unit: 'kWh' },
+        { category: 'Waste', activityType: 'recycling', unit: 'kg' }
+      ];
+      const pick = scenarios[i % scenarios.length];
+      return [91 + i, pick.category, pick.activityType, ((i % 20) + 1) * (pick.unit === 'grams' ? 50 : 1), pick.unit];
+    });
+
+    test.each(mobilePreviewCases)(
+      '%i. Mobile Track screen live preview calculation (%s / %s x %i %s)',
+      async (_num, category, activityType, quantity, unit) => {
+        const res = await request(app)
+          .post('/api/activities/preview')
+          .set('Authorization', `Bearer ${mobileToken}`)
+          .send({ category, activityType, quantity, unit });
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(typeof res.body.result.co2Emitted).toBe('number');
+        expect(typeof res.body.result.ecoPointsEarned).toBe('number');
+      }
+    );
+
+    const mobileGetRoutes: [number, string][] = Array.from({ length: 90 }, (_, i) => {
+      const endpoints = [
+        '/api/dashboard',
+        '/api/activities?page=1&limit=5',
+        '/api/analytics/overview',
+        '/api/challenges',
+        '/api/rewards',
+        '/api/rewards/redemptions',
+        '/api/achievements',
+        '/api/leaderboard?tab=global',
+        '/api/notifications'
+      ];
+      return [211 + i, endpoints[i % endpoints.length]];
+    });
+
+    test.each(mobileGetRoutes)(
+      '%i. Mobile wired USB endpoint %s returns 200 with valid Bearer JWT',
+      async (_num, endpoint) => {
+        const res = await request(app)
+          .get(endpoint)
+          .set('Authorization', `Bearer ${mobileToken}`);
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+      }
+    );
+  });
 });

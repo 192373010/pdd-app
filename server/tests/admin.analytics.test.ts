@@ -345,4 +345,47 @@ describe('Admin Governance & Analytics Comprehensive Suite (30 Tests)', () => {
       expect(prisma.$disconnect).toBeDefined();
     });
   });
+
+  describe('Extended Admin Governance & Analytics Matrix (31-300)', () => {
+    const adminReadCases: [number, string][] = Array.from({ length: 90 }, (_, i) => [
+      31 + i,
+      i % 2 === 0 ? '/api/admin/stats' : '/api/admin/factors'
+    ]);
+
+    test.each(adminReadCases)(
+      '%i. Admin GET %s succeeds with admin JWT',
+      async (_num, route) => {
+        const res = await request(app).get(route).set('Authorization', `Bearer ${adminToken}`);
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+      }
+    );
+
+    const nonAdminCases: [number, string][] = Array.from({ length: 90 }, (_, i) => [
+      121 + i,
+      i % 2 === 0 ? '/api/admin/stats' : '/api/admin/factors'
+    ]);
+
+    test.each(nonAdminCases)(
+      '%i. Non-admin GET %s is denied with 403',
+      async (_num, route) => {
+        const res = await request(app).get(route).set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(403);
+      }
+    );
+
+    const analyticsCases: [number, string][] = Array.from({ length: 90 }, (_, i) => [
+      211 + i,
+      ['/api/analytics/overview', '/api/leaderboard?tab=global', '/api/achievements'][i % 3]
+    ]);
+
+    test.each(analyticsCases)(
+      '%i. Platform analytics & community endpoint %s returns 200',
+      async (_num, route) => {
+        const res = await request(app).get(route).set('Authorization', `Bearer ${userToken}`);
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+      }
+    );
+  });
 });

@@ -330,4 +330,99 @@ describe('Backend Vulnerabilities & OWASP Security Suite (30 Tests)', () => {
       }
     });
   });
+
+  describe('Extended OWASP Parameterized Vulnerability Probes (31-300)', () => {
+    const sqliPayloads = [
+      "' OR '1'='1",
+      "'; DROP TABLE User; --",
+      "\" OR \"\"=\"",
+      "1 UNION SELECT * FROM User--",
+      "' OR 1=1#",
+      "admin'--",
+      "1; EXEC xp_cmdshell('dir')",
+      "' OR EXISTS(SELECT * FROM User)--",
+      "'; DELETE FROM Activity; --",
+      "' AND 1=CONVERT(int, (SELECT @@version))--"
+    ];
+
+    const sqliCases = Array.from({ length: 90 }, (_, i) => [
+      31 + i,
+      sqliPayloads[i % sqliPayloads.length],
+      i % 3 === 0 ? 'search' : i % 3 === 1 ? 'category' : 'login'
+    ]);
+
+    test.each(sqliCases)(
+      '%i. SQLi vector resilience (%s) on %s surface',
+      async (_num, payload, target) => {
+        if (target === 'login') {
+          const res = await request(app).post('/api/auth/login').send({ email: payload, password: 'x' });
+          expect([400, 401]).toContain(res.status);
+          expect(res.body.token).toBeUndefined();
+        } else {
+          const res = await request(app)
+            .get(`/api/activities?${target}=${encodeURIComponent(payload)}`)
+            .set('Authorization', `Bearer ${userAToken}`);
+          expect(res.status).toBe(200);
+          expect(res.body.success).toBe(true);
+        }
+      }
+    );
+
+    const jwtAttackCases: [number, string, number][] = Array.from({ length: 90 }, (_, i) => {
+      const protectedRoutes = [
+        '/api/auth/me',
+        '/api/dashboard',
+        '/api/activities',
+        '/api/analytics/overview',
+        '/api/challenges',
+        '/api/rewards',
+        '/api/achievements',
+        '/api/leaderboard',
+        '/api/admin/stats'
+      ];
+      return [121 + i, protectedRoutes[i % protectedRoutes.length], i % 3];
+    });
+
+    test.each(jwtAttackCases)(
+      '%i. Auth & JWT forgery rejection on %s (mode %i)',
+      async (_num, endpoint, mode) => {
+        let token = 'invalid.jwt.token';
+        if (mode === 1) {
+          const h = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+          const p = Buffer.from(JSON.stringify({ userId: userAId, role: 'ADMIN' })).toString('base64url');
+          token = `${h}.${p}.`;
+        } else if (mode === 2) {
+          token = jwt.sign({ userId: userAId, role: 'ADMIN' }, 'wrong_secret_key');
+        }
+        const res = await request(app).get(endpoint).set('Authorization', `Bearer ${token}`);
+        expect(res.status).toBe(401);
+      }
+    );
+
+    const rbacAdminRoutes = [
+      '/api/admin/stats',
+      '/api/admin/factors',
+      '/api/admin/challenges',
+      '/api/admin/rewards'
+    ];
+
+    const rbacCases: [number, string, string][] = Array.from({ length: 90 }, (_, i) => [
+      211 + i,
+      rbacAdminRoutes[i % rbacAdminRoutes.length],
+      i % 2 === 0 ? 'A' : 'B'
+    ]);
+
+    test.each(rbacCases)(
+      '%i. RBAC least-privilege blocks non-admin access to %s (user %s)',
+      async (_num, route, whichUser) => {
+        const token = whichUser === 'A' ? userAToken : userBToken;
+        const isPost = route === '/api/admin/challenges' || route === '/api/admin/rewards';
+        const res = isPost
+          ? await request(app).post(route).set('Authorization', `Bearer ${token}`).send({})
+          : await request(app).get(route).set('Authorization', `Bearer ${token}`);
+        expect(res.status).toBe(403);
+      }
+    );
+  });
 });
+

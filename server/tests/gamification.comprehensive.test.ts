@@ -505,4 +505,19 @@ describe('Gamification & Tier Progression Comprehensive Suite (50 Tests)', () =>
       expect(GamificationEngine.getLevelInfo(final).progressPercent).toBe(Math.round(((final - 0) / 200) * 100));
     });
   });
+
+  describe('Parameterized Level Boundary & Progression Matrix (51-300)', () => {
+    const pointSamples = Array.from({ length: 250 }, (_, i) => [51 + i, i * 65]);
+
+    test.each(pointSamples)(
+      '%i. GamificationEngine.getLevelInfo(%i pts) returns valid tier and bounded progress',
+      (_num, pts) => {
+        const info = GamificationEngine.getLevelInfo(pts);
+        expect(typeof info.level).toBe('string');
+        expect(info.progressPercent).toBeGreaterThanOrEqual(0);
+        expect(info.progressPercent).toBeLessThanOrEqual(100);
+        expect(info.maxPoints).toBeGreaterThanOrEqual(info.minPoints);
+      }
+    );
+  });
 });
