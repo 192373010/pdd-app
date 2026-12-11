@@ -66,10 +66,36 @@ jobs:
         run: |
           node scripts/generate-ci-summary.js
 
-      - name: 📤 Upload Test Report Artifacts
+      - name: 📤 Upload Selenium E2E Report Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ecotrack-selenium-appium-security-report
+          name: selenium-e2e-report
+          path: test-report/selenium-e2e-report.md
+          retention-days: 30
+
+      - name: 📱 Upload Appium Mobile E2E Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-mobile-e2e-report
+          path: test-report/appium-mobile-report.md
+          retention-days: 30
+
+      - name: 🛡️ Upload Backend Vulnerabilities Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-vulnerabilities-report
+          path: |
+            test-report/backend-vulnerabilities-report.md
+            test-report/backend-audit.json
+          retention-days: 30
+
+      - name: 📊 Upload Full CI HTML Dashboard Bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecotrack-full-ci-dashboard
           path: test-report/
           retention-days: 30

@@ -422,4 +422,45 @@ const historyReport = `<!DOCTYPE html>
 </html>`;
 
 fs.writeFileSync(path.join(reportDir, 'history.html'), historyReport, 'utf8');
-console.log('[CI Summary] Generated summary.md, index.html, and history.html in test-report/');
+
+// Write dedicated individual report files for separate CI Artifacts
+const seleniumSuite = suites.find((s) => s.filename.includes('selenium'));
+const appiumSuite = suites.find((s) => s.filename.includes('appium'));
+const vulnSuite = suites.find((s) => s.filename.includes('backend.vulnerabilities'));
+const authSecSuite = suites.find((s) => s.filename.includes('auth.security'));
+
+const seleniumMd = `# 🌐 Selenium UI & Browser Automation Report\n\n` +
+  (seleniumSuite
+    ? `- **File**: \`${seleniumSuite.filename}\`\n- **Tests**: ${seleniumSuite.tests}\n- **Passed**: ${seleniumSuite.passed}\n- **Failed**: ${seleniumSuite.failed}\n- **Pass Rate**: ${seleniumSuite.passRate}%\n`
+    : '- No Selenium suite results recorded.\n');
+fs.writeFileSync(path.join(reportDir, 'selenium-e2e-report.md'), seleniumMd, 'utf8');
+
+const appiumMd = `# 📱 Appium Mobile E2E (Android UiAutomator2) Report\n\n` +
+  (appiumSuite
+    ? `- **File**: \`${appiumSuite.filename}\`\n- **Target App**: \`app.ecotrack.mobile\` (Android UiAutomator2)\n- **Tests**: ${appiumSuite.tests}\n- **Passed**: ${appiumSuite.passed}\n- **Failed**: ${appiumSuite.failed}\n- **Pass Rate**: ${appiumSuite.passRate}%\n`
+    : '- No Appium suite results recorded.\n');
+fs.writeFileSync(path.join(reportDir, 'appium-mobile-report.md'), appiumMd, 'utf8');
+
+let vulnMd = `# 🛡️ Backend Vulnerabilities & Dependency Audit Report\n\n`;
+if (vulnSuite) {
+  vulnMd += `## OWASP Backend Vulnerability Tests (\`${vulnSuite.filename}\`)\n- **Tests**: ${vulnSuite.tests}\n- **Passed**: ${vulnSuite.passed}\n- **Failed**: ${vulnSuite.failed}\n- **Pass Rate**: ${vulnSuite.passRate}%\n\n`;
+}
+if (authSecSuite) {
+  vulnMd += `## Authentication & RBAC Security (\`${authSecSuite.filename}\`)\n- **Tests**: ${authSecSuite.tests}\n- **Passed**: ${authSecSuite.passed}\n- **Failed**: ${authSecSuite.failed}\n- **Pass Rate**: ${authSecSuite.passRate}%\n\n`;
+}
+vulnMd += `## npm audit (--omit=dev)\n- **Server**: ${serverAudit.available ? `${serverAudit.counts.total} total (${serverAudit.counts.critical || 0} critical, ${serverAudit.counts.high || 0} high, ${serverAudit.counts.moderate || 0} moderate, ${serverAudit.counts.low || 0} low)` : 'Not scanned'}\n`;
+vulnMd += `- **Client**: ${clientAudit.available ? `${clientAudit.counts.total} total (${clientAudit.counts.critical || 0} critical, ${clientAudit.counts.high || 0} high, ${clientAudit.counts.moderate || 0} moderate, ${clientAudit.counts.low || 0} low)` : 'Not scanned'}\n\n`;
+if (serverAudit.advisories.length > 0) {
+  vulnMd += `### Flagged Backend Packages\n`;
+  serverAudit.advisories.forEach((adv) => {
+    vulnMd += `- \`${adv.package}\` — **${adv.severity}** (${adv.range}, fix available: ${adv.fixAvailable ? 'yes' : 'no'})\n`;
+  });
+}
+fs.writeFileSync(path.join(reportDir, 'backend-vulnerabilities-report.md'), vulnMd, 'utf8');
+
+const serverAuditSrc = path.join(rootDir, 'server', 'audit-results.json');
+if (fs.existsSync(serverAuditSrc)) {
+  fs.copyFileSync(serverAuditSrc, path.join(reportDir, 'backend-audit.json'));
+}
+
+console.log('[CI Summary] Generated summary.md, index.html, history.html, and dedicated Appium/Selenium/Vulnerability report files in test-report/');
