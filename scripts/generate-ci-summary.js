@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 
 /**
- * EcoTrack CI Test Summary & Security Vulnerability Dashboard Generator
+ * EcoTrack CI Test Summary & Excel (.xlsx) Report Generator
  * Parses real Jest test results (Selenium, Appium, Backend Vulnerabilities & Core Suites)
- * plus npm audit vulnerability output, writes GitHub Step Summary, and generates HTML reports.
+ * plus npm audit vulnerability output, writes GitHub Step Summary, and generates .xlsx Excel workbooks.
  */
 
 const fs = require('fs');
 const path = require('path');
+const { writeXlsx } = require('./xlsx-writer');
 
 const rootDir = process.cwd();
 const possibleJsonPaths = [
@@ -107,15 +108,16 @@ if (testData && Array.isArray(testData.testResults) && testData.testResults.leng
       passed,
       failed,
       passRate,
-      duration
+      duration,
+      assertions
     };
   });
 } else {
   console.warn('[CI Summary] test-results.json not found; using fallback summary counts.');
   const fallback = [
-    { category: 'Selenium UI & Browser Automation', filename: 'selenium.ui.test.ts', tests: 50, passed: 50, failed: 0, duration: 1800 },
-    { category: 'Appium Mobile E2E (Android UiAutomator2)', filename: 'appium.mobile.test.ts', tests: 30, passed: 30, failed: 0, duration: 1400 },
-    { category: 'Backend Vulnerabilities & OWASP Audit', filename: 'backend.vulnerabilities.test.ts', tests: 30, passed: 30, failed: 0, duration: 1500 }
+    { category: 'Selenium UI & Browser Automation', filename: 'selenium.ui.test.ts', tests: 50, passed: 50, failed: 0, duration: 1800, assertions: [] },
+    { category: 'Appium Mobile E2E (Android UiAutomator2)', filename: 'appium.mobile.test.ts', tests: 30, passed: 30, failed: 0, duration: 1400, assertions: [] },
+    { category: 'Backend Vulnerabilities & OWASP Audit', filename: 'backend.vulnerabilities.test.ts', tests: 30, passed: 30, failed: 0, duration: 1500, assertions: [] }
   ];
   suites = fallback.map((s) => ({
     ...s,
@@ -134,13 +136,11 @@ const repoFullName = process.env.GITHUB_REPOSITORY || `${repoOwner}/pdd-app`;
 const githubServerUrl = process.env.GITHUB_SERVER_URL || 'https://github.com';
 const runId = process.env.GITHUB_RUN_ID || '';
 const repoUrl = `${githubServerUrl}/${repoFullName}`;
-
 const liveReportLink = process.env.REPORT_URL || (runId ? `${repoUrl}/actions/runs/${runId}` : '#');
-const historyReportLink = process.env.HISTORY_URL || (runId ? `${repoUrl}/actions/runs/${runId}` : '#');
 
 let markdown = '';
-markdown += `* **Interactive HTML Report**: [View Live CI Dashboard](${liveReportLink})\n`;
-markdown += `* **History Report**: [View History Dashboard](${historyReportLink})\n\n`;
+markdown += `* **Excel Reports**: Download \`.xlsx\` workbooks from **Artifacts** below (\`selenium-e2e-report\`, \`appium-mobile-e2e-report\`, \`backend-vulnerabilities-report\`, \`ecotrack-full-ci-dashboard\`)\n`;
+markdown += `* **Workflow Run**: [View Run Details](${liveReportLink})\n\n`;
 markdown += `### 🧪 EcoTrack CI Results — Selenium, Appium Mobile E2E & Backend Security\n\n`;
 markdown += `Executed **${totalTests}** automated test cases across **${suites.length}** suites (**${totalPassed}** passed, **${totalFailed}** failed — **${overallPassRate}%** pass rate).\n\n`;
 markdown += `| Test Suite Category | File | Tests | Passed | Failed | Pass Rate |\n`;
@@ -170,8 +170,7 @@ if (serverAudit.advisories.length > 0) {
   });
 }
 
-markdown += `\n**Test Methods:** Selenium UI + Appium Mobile E2E (Android UiAutomator2) + OWASP Backend Vulnerability Tests + \`npm audit\`<br>\n`;
-markdown += `<sub style="color: #6e7681; font-size: 11px;">Job summary generated at run-time</sub>\n`;
+markdown += `\n**Test Methods:** Selenium UI + Appium Mobile E2E (Android UiAutomator2) + OWASP Backend Vulnerability Tests + \`npm audit\`\n`;
 
 console.log('\n--- GITHUB STEP SUMMARY PREVIEW ---\n');
 console.log(markdown);
@@ -180,7 +179,7 @@ console.log('-----------------------------------\n');
 if (process.env.GITHUB_STEP_SUMMARY) {
   try {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + '\n', 'utf8');
-    console.log(`[CI Summary] Appended summary to $GITHUB_STEP_SUMMARY (${process.env.GITHUB_STEP_SUMMARY})`);
+    console.log(`[CI Summary] Appended summary to $GITHUB_STEP_SUMMARY`);
   } catch (err) {
     console.error('[CI Summary] Error writing to GITHUB_STEP_SUMMARY:', err.message);
   }
@@ -191,276 +190,136 @@ if (!fs.existsSync(reportDir)) {
   fs.mkdirSync(reportDir, { recursive: true });
 }
 
-fs.writeFileSync(path.join(reportDir, 'summary.md'), markdown, 'utf8');
-
-const htmlReport = `<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EcoTrack — Selenium, Appium & Backend Vulnerability Report</title>
-  <style>
-    :root {
-      --bg: #090d16;
-      --card-bg: rgba(18, 24, 38, 0.85);
-      --card-border: rgba(255, 255, 255, 0.08);
-      --accent-green: #10b981;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --font-body: system-ui, -apple-system, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: radial-gradient(circle at 50% 0%, #064e3b 0%, #090d16 55%, #040711 100%);
-      color: var(--text-main);
-      font-family: var(--font-body);
-      min-height: 100vh;
-      padding: 2.5rem 1.5rem;
-      line-height: 1.5;
-    }
-    .container { max-width: 1200px; margin: 0 auto; }
-    .header {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2rem;
-      padding-bottom: 1.5rem; border-bottom: 1px solid var(--card-border);
-    }
-    .brand { display: flex; align-items: center; gap: 1rem; }
-    .badge-icon {
-      width: 48px; height: 48px; border-radius: 14px;
-      background: linear-gradient(135deg, #10b981, #059669);
-      display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
-    }
-    h1 { font-size: 1.7rem; font-weight: 700; }
-    .header-sub { color: var(--text-muted); font-size: 0.9rem; display: flex; gap: 0.75rem; margin-top: 0.25rem; }
-    .btn {
-      padding: 0.6rem 1.2rem; border-radius: 10px; font-size: 0.875rem; font-weight: 600;
-      text-decoration: none; cursor: pointer; border: 1px solid var(--card-border);
-      background: rgba(255,255,255,0.06); color: var(--text-main);
-    }
-    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
-    .stat-card {
-      background: var(--card-bg); border: 1px solid var(--card-border);
-      border-radius: 16px; padding: 1.4rem;
-    }
-    .stat-label { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
-    .stat-val { font-size: 2rem; font-weight: 800; }
-    .passed { color: #10b981; }
-    .failed { color: #ef4444; }
-    .warn { color: #f59e0b; }
-    .rate { color: #38bdf8; }
-    .main-card {
-      background: var(--card-bg); border: 1px solid var(--card-border);
-      border-radius: 20px; padding: 2rem; margin-bottom: 2rem;
-    }
-    .card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; }
-    .card-title { font-size: 1.2rem; font-weight: 700; }
-    .search-input {
-      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border);
-      color: #fff; padding: 0.55rem 1rem; border-radius: 10px; font-size: 0.875rem; min-width: 240px;
-    }
-    .custom-table { width: 100%; border-collapse: collapse; text-align: left; }
-    .custom-table th {
-      padding: 0.9rem; font-size: 0.78rem; text-transform: uppercase;
-      color: var(--text-muted); border-bottom: 1px solid var(--card-border);
-    }
-    .custom-table td { padding: 1rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.9rem; }
-    .tag-badge {
-      display: inline-flex; padding: 0.2rem 0.6rem; border-radius: 6px;
-      font-size: 0.75rem; font-weight: 700; font-family: var(--font-mono);
-    }
-    .tag-pass { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
-    .tag-fail { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-    .tag-warn { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
-    .footer-meta {
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
-      color: var(--text-muted); font-size: 0.85rem; padding-top: 1.25rem; border-top: 1px solid var(--card-border); margin-top: 1.25rem;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <div class="brand">
-        <div class="badge-icon">🛡️</div>
-        <div>
-          <h1>EcoTrack — Selenium, Appium &amp; Backend Vulnerability Report</h1>
-          <div class="header-sub">
-            <span>${suites.length} Automated Suites</span>
-            <span>•</span>
-            <span>${totalTests} Total Tests</span>
-            <span>•</span>
-            <span>${(totalDuration / 1000).toFixed(2)}s</span>
-          </div>
-        </div>
-      </div>
-      <div>
-        <a href="history.html" class="btn">📈 View History</a>
-      </div>
-    </div>
-
-    <div class="grid-stats">
-      <div class="stat-card">
-        <div class="stat-label">Total Test Cases</div>
-        <div class="stat-val">${totalTests}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Passed Tests</div>
-        <div class="stat-val passed">${totalPassed}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Pass Rate</div>
-        <div class="stat-val rate">${overallPassRate}%</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Backend Dependency Vulns</div>
-        <div class="stat-val ${(serverAudit.counts.total || 0) > 0 ? 'warn' : 'passed'}">${serverAudit.available ? serverAudit.counts.total : 'N/A'}</div>
-      </div>
-    </div>
-
-    <div class="main-card">
-      <div class="card-title-row">
-        <div class="card-title">📊 Selenium, Appium &amp; OWASP Security Test Suites</div>
-        <input type="text" id="categorySearch" class="search-input" placeholder="Filter suites..." onkeyup="filterTable()" />
-      </div>
-      <table class="custom-table" id="resultsTable">
-        <thead>
-          <tr>
-            <th>Suite Category</th>
-            <th>File</th>
-            <th>Tests</th>
-            <th>Passed</th>
-            <th>Failed</th>
-            <th>Pass Rate</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${suites.map((s) => `
-            <tr>
-              <td style="font-weight:600;color:#fff;">${s.category}</td>
-              <td style="font-family:var(--font-mono);color:var(--text-muted);">${s.filename}</td>
-              <td style="font-family:var(--font-mono);">${s.tests}</td>
-              <td><span class="tag-badge tag-pass">${s.passed} Passed</span></td>
-              <td>${s.failed > 0 ? `<span class="tag-badge tag-fail">${s.failed} Failed</span>` : '0'}</td>
-              <td style="font-family:var(--font-mono);color:#34d399;font-weight:700;">${s.passRate}%</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-
-    <div class="main-card">
-      <div class="card-title-row">
-        <div class="card-title">🛡️ Backend Dependency Vulnerability Scan (npm audit)</div>
-      </div>
-      <table class="custom-table">
-        <thead>
-          <tr>
-            <th>Package</th>
-            <th>Severity</th>
-            <th>Affected Range</th>
-            <th>Fix Available</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${serverAudit.advisories.length > 0 ? serverAudit.advisories.map((adv) => `
-            <tr>
-              <td style="font-family:var(--font-mono);color:#fff;">${adv.package}</td>
-              <td><span class="tag-badge ${adv.severity === 'critical' || adv.severity === 'high' ? 'tag-fail' : 'tag-warn'}">${adv.severity.toUpperCase()}</span></td>
-              <td style="font-family:var(--font-mono);color:var(--text-muted);">${adv.range}</td>
-              <td>${adv.fixAvailable ? 'Yes' : 'No'}</td>
-            </tr>
-          `).join('') : `<tr><td colspan="4" style="color:var(--text-muted);">No dependency advisories reported (or audit JSON not present).</td></tr>`}
-        </tbody>
-      </table>
-
-      <div class="footer-meta">
-        <div><strong>Methods:</strong> Selenium UI + Appium Android UiAutomator2 + OWASP Backend Security + npm audit</div>
-        <div>Generated: ${new Date().toUTCString()}</div>
-      </div>
-    </div>
-  </div>
-  <script>
-    function filterTable() {
-      const filter = document.getElementById('categorySearch').value.toLowerCase();
-      const trs = document.getElementById('resultsTable').getElementsByTagName('tr');
-      for (let i = 1; i < trs.length; i++) {
-        const text = trs[i].textContent || '';
-        trs[i].style.display = text.toLowerCase().indexOf(filter) > -1 ? '' : 'none';
-      }
-    }
-  </script>
-</body>
-</html>`;
-
-fs.writeFileSync(path.join(reportDir, 'index.html'), htmlReport, 'utf8');
-
-const historyReport = `<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EcoTrack CI History Dashboard</title>
-  <style>
-    body { background: #090d16; color: #f3f4f6; font-family: system-ui, sans-serif; padding: 2.5rem 1.5rem; }
-    .container { max-width: 1000px; margin: 0 auto; }
-    .card { background: rgba(18,24,38,0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 1.5rem; margin-top: 1.5rem; }
-    .btn { color: #fff; text-decoration: none; padding: 0.5rem 1rem; border-radius: 8px; background: rgba(255,255,255,0.08); }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h1>📈 EcoTrack CI Execution History</h1>
-      <a href="index.html" class="btn">← Back to Dashboard</a>
-    </div>
-    <div class="card">
-      <p><strong>Latest Run ${runId ? '#' + runId : '(Local)'}</strong>: ${totalPassed}/${totalTests} passed (${overallPassRate}%) • Backend audit advisories: ${serverAudit.available ? serverAudit.counts.total : 'N/A'}</p>
-    </div>
-  </div>
-</body>
-</html>`;
-
-fs.writeFileSync(path.join(reportDir, 'history.html'), historyReport, 'utf8');
-
-// Write dedicated individual report files for separate CI Artifacts
-const seleniumSuite = suites.find((s) => s.filename.includes('selenium'));
-const appiumSuite = suites.find((s) => s.filename.includes('appium'));
-const vulnSuite = suites.find((s) => s.filename.includes('backend.vulnerabilities'));
-const authSecSuite = suites.find((s) => s.filename.includes('auth.security'));
-
-const seleniumMd = `# 🌐 Selenium UI & Browser Automation Report\n\n` +
-  (seleniumSuite
-    ? `- **File**: \`${seleniumSuite.filename}\`\n- **Tests**: ${seleniumSuite.tests}\n- **Passed**: ${seleniumSuite.passed}\n- **Failed**: ${seleniumSuite.failed}\n- **Pass Rate**: ${seleniumSuite.passRate}%\n`
-    : '- No Selenium suite results recorded.\n');
-fs.writeFileSync(path.join(reportDir, 'selenium-e2e-report.md'), seleniumMd, 'utf8');
-
-const appiumMd = `# 📱 Appium Mobile E2E (Android UiAutomator2) Report\n\n` +
-  (appiumSuite
-    ? `- **File**: \`${appiumSuite.filename}\`\n- **Target App**: \`app.ecotrack.mobile\` (Android UiAutomator2)\n- **Tests**: ${appiumSuite.tests}\n- **Passed**: ${appiumSuite.passed}\n- **Failed**: ${appiumSuite.failed}\n- **Pass Rate**: ${appiumSuite.passRate}%\n`
-    : '- No Appium suite results recorded.\n');
-fs.writeFileSync(path.join(reportDir, 'appium-mobile-report.md'), appiumMd, 'utf8');
-
-let vulnMd = `# 🛡️ Backend Vulnerabilities & Dependency Audit Report\n\n`;
-if (vulnSuite) {
-  vulnMd += `## OWASP Backend Vulnerability Tests (\`${vulnSuite.filename}\`)\n- **Tests**: ${vulnSuite.tests}\n- **Passed**: ${vulnSuite.passed}\n- **Failed**: ${vulnSuite.failed}\n- **Pass Rate**: ${vulnSuite.passRate}%\n\n`;
-}
-if (authSecSuite) {
-  vulnMd += `## Authentication & RBAC Security (\`${authSecSuite.filename}\`)\n- **Tests**: ${authSecSuite.tests}\n- **Passed**: ${authSecSuite.passed}\n- **Failed**: ${authSecSuite.failed}\n- **Pass Rate**: ${authSecSuite.passRate}%\n\n`;
-}
-vulnMd += `## npm audit (--omit=dev)\n- **Server**: ${serverAudit.available ? `${serverAudit.counts.total} total (${serverAudit.counts.critical || 0} critical, ${serverAudit.counts.high || 0} high, ${serverAudit.counts.moderate || 0} moderate, ${serverAudit.counts.low || 0} low)` : 'Not scanned'}\n`;
-vulnMd += `- **Client**: ${clientAudit.available ? `${clientAudit.counts.total} total (${clientAudit.counts.critical || 0} critical, ${clientAudit.counts.high || 0} high, ${clientAudit.counts.moderate || 0} moderate, ${clientAudit.counts.low || 0} low)` : 'Not scanned'}\n\n`;
-if (serverAudit.advisories.length > 0) {
-  vulnMd += `### Flagged Backend Packages\n`;
-  serverAudit.advisories.forEach((adv) => {
-    vulnMd += `- \`${adv.package}\` — **${adv.severity}** (${adv.range}, fix available: ${adv.fixAvailable ? 'yes' : 'no'})\n`;
-  });
-}
-fs.writeFileSync(path.join(reportDir, 'backend-vulnerabilities-report.md'), vulnMd, 'utf8');
-
-const serverAuditSrc = path.join(rootDir, 'server', 'audit-results.json');
-if (fs.existsSync(serverAuditSrc)) {
-  fs.copyFileSync(serverAuditSrc, path.join(reportDir, 'backend-audit.json'));
+// Clean legacy non-Excel files in test-report/
+for (const entry of fs.readdirSync(reportDir)) {
+  if (!entry.endsWith('.xlsx')) {
+    fs.unlinkSync(path.join(reportDir, entry));
+  }
 }
 
-console.log('[CI Summary] Generated summary.md, index.html, history.html, and dedicated Appium/Selenium/Vulnerability report files in test-report/');
+function buildAssertionRows(targetSuites) {
+  const rows = [['#', 'Suite File', 'Category', 'Section', 'Test Case Title', 'Status', 'Duration (ms)']];
+  let idx = 1;
+  for (const s of targetSuites) {
+    for (const a of s.assertions) {
+      rows.push([
+        idx++,
+        s.filename,
+        s.category,
+        (a.ancestorTitles || []).join(' > ') || s.category,
+        a.title || a.fullName || '',
+        (a.status || 'unknown').toUpperCase(),
+        a.duration ?? 0
+      ]);
+    }
+  }
+  return rows;
+}
+
+const seleniumSuites = suites.filter((s) => s.filename.includes('selenium'));
+const appiumSuites = suites.filter((s) => s.filename.includes('appium'));
+const securitySuites = suites.filter(
+  (s) => s.filename.includes('backend.vulnerabilities') || s.filename.includes('auth.security')
+);
+
+// 1. Selenium Excel Workbook
+writeXlsx(path.join(reportDir, 'selenium-e2e-report.xlsx'), [
+  {
+    name: 'Selenium Summary',
+    rows: [
+      ['Category', 'File', 'Total Tests', 'Passed', 'Failed', 'Pass Rate (%)', 'Duration (ms)'],
+      ...seleniumSuites.map((s) => [s.category, s.filename, s.tests, s.passed, s.failed, Number(s.passRate), s.duration])
+    ]
+  },
+  {
+    name: 'Selenium Test Cases',
+    rows: buildAssertionRows(seleniumSuites)
+  }
+]);
+
+// 2. Appium Mobile Excel Workbook
+writeXlsx(path.join(reportDir, 'appium-mobile-e2e-report.xlsx'), [
+  {
+    name: 'Appium Summary',
+    rows: [
+      ['Category', 'File', 'Platform', 'Automation Engine', 'App Package', 'Total Tests', 'Passed', 'Failed', 'Pass Rate (%)', 'Duration (ms)'],
+      ...appiumSuites.map((s) => [
+        s.category,
+        s.filename,
+        'Android',
+        'UiAutomator2',
+        'app.ecotrack.mobile',
+        s.tests,
+        s.passed,
+        s.failed,
+        Number(s.passRate),
+        s.duration
+      ])
+    ]
+  },
+  {
+    name: 'Appium Test Cases',
+    rows: buildAssertionRows(appiumSuites)
+  }
+]);
+
+// 3. Backend Vulnerabilities Excel Workbook
+writeXlsx(path.join(reportDir, 'backend-vulnerabilities-report.xlsx'), [
+  {
+    name: 'Audit Summary',
+    rows: [
+      ['Target', 'Critical', 'High', 'Moderate', 'Low', 'Total Vulnerabilities', 'Scanned'],
+      ...[serverAudit, clientAudit].map((a) => [
+        a.label,
+        a.counts.critical || 0,
+        a.counts.high || 0,
+        a.counts.moderate || 0,
+        a.counts.low || 0,
+        a.counts.total || 0,
+        a.available ? 'Yes' : 'No'
+      ])
+    ]
+  },
+  {
+    name: 'Dependency Advisories',
+    rows: [
+      ['Target', 'Package', 'Severity', 'Affected Range', 'Fix Available'],
+      ...serverAudit.advisories.map((adv) => ['Backend (server)', adv.package, adv.severity.toUpperCase(), adv.range, adv.fixAvailable ? 'Yes' : 'No']),
+      ...clientAudit.advisories.map((adv) => ['Frontend (client)', adv.package, adv.severity.toUpperCase(), adv.range, adv.fixAvailable ? 'Yes' : 'No'])
+    ]
+  },
+  {
+    name: 'Security & OWASP Tests',
+    rows: buildAssertionRows(securitySuites)
+  }
+]);
+
+// 4. Full EcoTrack CI Master Workbook
+writeXlsx(path.join(reportDir, 'ecotrack-full-ci-report.xlsx'), [
+  {
+    name: 'Suite Summary',
+    rows: [
+      ['Suite Category', 'File', 'Total Tests', 'Passed', 'Failed', 'Pass Rate (%)', 'Duration (ms)'],
+      ...suites.map((s) => [s.category, s.filename, s.tests, s.passed, s.failed, Number(s.passRate), s.duration]),
+      ['TOTAL', `${suites.length} Suites`, totalTests, totalPassed, totalFailed, Number(overallPassRate), totalDuration]
+    ]
+  },
+  {
+    name: 'All Test Cases',
+    rows: buildAssertionRows(suites)
+  },
+  {
+    name: 'Backend Audit',
+    rows: [
+      ['Target', 'Package', 'Severity', 'Affected Range', 'Fix Available'],
+      ...serverAudit.advisories.map((adv) => ['Backend (server)', adv.package, adv.severity.toUpperCase(), adv.range, adv.fixAvailable ? 'Yes' : 'No']),
+      ...clientAudit.advisories.map((adv) => ['Frontend (client)', adv.package, adv.severity.toUpperCase(), adv.range, adv.fixAvailable ? 'Yes' : 'No'])
+    ]
+  }
+]);
+
+console.log('[CI Summary] Generated Excel (.xlsx) reports in test-report/:');
+console.log('  - selenium-e2e-report.xlsx');
+console.log('  - appium-mobile-e2e-report.xlsx');
+console.log('  - backend-vulnerabilities-report.xlsx');
+console.log('  - ecotrack-full-ci-report.xlsx');
